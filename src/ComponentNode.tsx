@@ -1,63 +1,74 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { type CSSProperties } from "react";
+import { getSymbol, SymbolBody, type ComponentData, type Terminal } from "./symbols";
 
-export type ComponentData = {
-  label: string;
-  left: string[];
-  right: string[];
+export type { ComponentData } from "./symbols";
+
+function posOf(side: Terminal["side"]): Position {
+  return side === "left"
+    ? Position.Left
+    : side === "right"
+      ? Position.Right
+      : side === "top"
+        ? Position.Top
+        : Position.Bottom;
+}
+
+function labelStyle(t: Terminal): CSSProperties {
+  const base: CSSProperties = {
+    position: "absolute",
+    fontSize: 9,
+    color: "#333",
+    pointerEvents: "none",
+    whiteSpace: "nowrap",
+    lineHeight: 1,
+  };
+  switch (t.side) {
+    case "left":
+      return { ...base, left: t.x + 8, top: t.y, transform: "translateY(-50%)" };
+    case "right":
+      return { ...base, left: t.x - 8, top: t.y, transform: "translate(-100%, -50%)" };
+    case "top":
+      return { ...base, left: t.x, top: t.y + 9, transform: "translateX(-50%)" };
+    default:
+      return { ...base, left: t.x, top: t.y - 9, transform: "translate(-50%, -100%)" };
+  }
+}
+
+const handleStyle: CSSProperties = {
+  width: 7,
+  height: 7,
+  background: "#555",
+  border: "1px solid #222",
+  borderRadius: 2,
+  transform: "translate(-50%, -50%)",
 };
 
-const HEADER = 24;
-const ROW = 22;
-
 export function ComponentNode({ data }: NodeProps) {
-  const d = data as ComponentData;
-  const rows = Math.max(d.left.length, d.right.length);
-  const height = HEADER + rows * ROW + 6;
+  const d = data as unknown as ComponentData;
+  const geo = getSymbol(d);
 
   return (
-    <div
-      style={{
-        position: "relative",
-        width: 150,
-        height,
-        border: "1px solid #222",
-        borderRadius: 4,
-        background: "#fff",
-        fontSize: 11,
-      }}
-    >
-      <div
-        style={{
-          height: HEADER,
-          lineHeight: `${HEADER}px`,
-          textAlign: "center",
-          fontWeight: 600,
-          borderBottom: "1px solid #222",
-          background: "#f2f2f2",
-        }}
-      >
-        {d.label}
-      </div>
+    <div style={{ position: "relative", width: geo.width, height: geo.height }}>
+      <SymbolBody data={d} geo={geo} />
 
-      {d.left.map((t, i) => {
-        const top = HEADER + i * ROW + ROW / 2 + 3;
-        return (
-          <div key={`L-${t}`}>
-            <Handle id={`L-${t}`} type="target" position={Position.Left} style={{ top }} />
-            <span style={{ position: "absolute", left: 8, top: top - 7 }}>{t}</span>
-          </div>
-        );
-      })}
+      {geo.terminals.map((t) => (
+        <Handle
+          key={`${t.side}-${t.id}`}
+          id={t.id}
+          type="source"
+          position={posOf(t.side)}
+          style={{ ...handleStyle, left: t.x, top: t.y }}
+        />
+      ))}
 
-      {d.right.map((t, i) => {
-        const top = HEADER + i * ROW + ROW / 2 + 3;
-        return (
-          <div key={`R-${t}`}>
-            <span style={{ position: "absolute", right: 8, top: top - 7 }}>{t}</span>
-            <Handle id={`R-${t}`} type="source" position={Position.Right} style={{ top }} />
-          </div>
-        );
-      })}
+      {geo.terminals
+        .filter((t) => t.label)
+        .map((t) => (
+          <span key={`lbl-${t.side}-${t.id}`} style={labelStyle(t)}>
+            {t.label}
+          </span>
+        ))}
     </div>
   );
 }
