@@ -1,249 +1,200 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useState } from "react";
+import { Rack, DND_TYPE } from "./Rack";
 import {
-  ReactFlow,
-  ReactFlowProvider,
-  Background,
-  Controls,
-  ConnectionMode,
-  addEdge,
-  useNodesState,
-  useEdgesState,
-  useReactFlow,
-  type Node,
-  type Edge,
-  type Connection,
-  type XYPosition,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
-import { ComponentNode } from "./ComponentNode";
-import { PanelNode, PANEL_HEADER, PANEL_POS, PANEL_GUTTER } from "./PanelNode";
-import { TemplatePicker } from "./TemplatePicker";
-import type { PanelTemplate } from "./templates";
-import { getSymbol, rectsOverlap, type ComponentData, type Rect } from "./symbols";
+  CATALOG,
+  canPlace,
+  catalogByType,
+  type Panel,
+  type Placed,
+} from "./model";
 
-const nodeTypes = { component: ComponentNode, panel: PanelNode };
-
-const CATALOG: ComponentData[] = [
-  { kind: "relay", label: "Protective Relay (SEL-411L)" },
-  { kind: "terminalStrip", label: "Terminal Block", terminalCount: 8 },
-  { kind: "auxRelay", label: "Lockout Relay (86)" },
-];
-
-const GAP = 6; // min spacing between components
-
-let seq = 0;
-const nextId = () => `n${seq++}`;
-
-function rectOf(n: Node): Rect {
-  const g = getSymbol(n.data as unknown as ComponentData);
-  return { x: n.position.x, y: n.position.y, w: g.width, h: g.height };
-}
-
-function Canvas({ template }: { template: PanelTemplate }) {
-  const bodyPx = template.rows * template.rowHeight;
-
-  const initialNodes = useMemo<Node[]>(
-    () => [
-      {
-        id: "panel",
-        type: "panel",
-        position: PANEL_POS,
-        data: template as unknown as Record<string, unknown>,
-        draggable: false,
-        selectable: false,
-        connectable: false,
-        deletable: false,
-      },
-    ],
-    [template],
-  );
-
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-  const { screenToFlowPosition } = useReactFlow();
-  const dragStart = useRef<Record<string, XYPosition>>({});
-
-  const onConnect = useCallback(
-    (c: Connection) => setEdges((eds) => addEdge(c, eds)),
-    [setEdges],
-  );
-
-  // Snap a candidate to the nearest row and clamp it inside the panel body.
-  const place = useCallback(
-    (relX: number, relY: number, w: number, h: number) => {
-      const row = Math.max(
-        0,
-        Math.min(template.rows - 1, Math.floor((relY - PANEL_HEADER) / template.rowHeight)),
-      );
-      let y = PANEL_HEADER + row * template.rowHeight + 4;
-      y = Math.min(y, PANEL_HEADER + bodyPx - h - 4);
-      y = Math.max(y, PANEL_HEADER + 4);
-      const x = Math.max(PANEL_GUTTER, Math.min(template.width - PANEL_GUTTER - w, relX));
-      return { x, y };
-    },
-    [template, bodyPx],
-  );
-
-  const inPanel = useCallback(
-    (relX: number, relY: number) =>
-      relX >= 0 && relX <= template.width && relY >= PANEL_HEADER && relY <= PANEL_HEADER + bodyPx,
-    [template, bodyPx],
-  );
-
-  const onDragOver = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      // Signal that components may only be dropped inside the panel.
-      e.dataTransfer.dropEffect = inPanel(p.x - PANEL_POS.x, p.y - PANEL_POS.y) ? "move" : "none";
-    },
-    [screenToFlowPosition, inPanel],
-  );
-
-  const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      const raw = e.dataTransfer.getData("application/reactflow");
-      if (!raw) return;
-      const item = JSON.parse(raw) as ComponentData;
-      const geo = getSymbol(item);
-
-      const p = screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      const relX = p.x - PANEL_POS.x;
-      const relY = p.y - PANEL_POS.y;
-      if (!inPanel(relX, relY)) return; // only into panel rows
-
-      const { x, y } = place(relX - geo.width / 2, relY, geo.width, geo.height);
-      const cand: Rect = { x, y, w: geo.width, h: geo.height };
-
-      setNodes((nds) => {
-        const clash = nds.some((n) => n.type === "component" && rectsOverlap(cand, rectOf(n), GAP));
-        if (clash) return nds; // no overlapping
-        return nds.concat({
-          id: nextId(),
-          type: "component",
-          parentId: "panel",
-          extent: "parent",
-          position: { x, y },
-          data: item,
-        });
-      });
-    },
-    [screenToFlowPosition, setNodes, place, inPanel],
-  );
-
-  const onNodeDragStart = useCallback((_: unknown, node: Node) => {
-    dragStart.current[node.id] = node.position;
-  }, []);
-
-  // On drag end: snap to row, and revert if it would overlap another component.
-  const onNodeDragStop = useCallback(
-    (_: unknown, node: Node) => {
-      if (node.type !== "component") return;
-      const geo = getSymbol(node.data as unknown as ComponentData);
-      const { x, y } = place(node.position.x, node.position.y, geo.width, geo.height);
-      const cand: Rect = { x, y, w: geo.width, h: geo.height };
-
-      setNodes((nds) => {
-        const clash = nds.some(
-          (n) => n.id !== node.id && n.type === "component" && rectsOverlap(cand, rectOf(n), GAP),
-        );
-        const pos = clash ? (dragStart.current[node.id] ?? { x, y }) : { x, y };
-        return nds.map((n) => (n.id === node.id ? { ...n, position: pos } : n));
-      });
-    },
-    [setNodes, place],
-  );
-
-  return (
-    <div style={{ flex: 1, height: "100%" }} onDrop={onDrop} onDragOver={onDragOver}>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        connectionMode={ConnectionMode.Loose}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onNodeDragStart={onNodeDragStart}
-        onNodeDragStop={onNodeDragStop}
-        fitView
-      >
-        <Background />
-        <Controls />
-      </ReactFlow>
-    </div>
-  );
-}
+// A chosen panel template (the user picks this; selection is out of scope).
+const PANEL: Panel = {
+  templateId: "FE-LINE.1MPT.CS",
+  widthIn: 28,
+  heightIn: 90,
+  totalRU: 45,
+};
 
 export default function App() {
-  const [template, setTemplate] = useState<PanelTemplate | null>(null);
+  const [placed, setPlaced] = useState<Placed[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Stage 1 — pick a panel template.
-  if (!template) return <TemplatePicker onPick={setTemplate} />;
+  const selected = placed.find((p) => p.instanceId === selectedId) ?? null;
 
-  // Stage 2 — drop catalog items into the chosen panel.
+  function handleDrop(type: string, startRU: number) {
+    const item = catalogByType(type);
+    if (!canPlace(placed, PANEL, startRU, item.ru)) return; // no fit -> ignore
+    const instanceId = crypto.randomUUID();
+    setPlaced((prev) => [
+      ...prev,
+      { instanceId, type, tag: item.defaultTag, startRU, data: [] },
+    ]);
+    setSelectedId(instanceId);
+  }
+
+  function updateTag(tag: string) {
+    if (!selected) return;
+    setPlaced((prev) =>
+      prev.map((p) => (p.instanceId === selected.instanceId ? { ...p, tag } : p)),
+    );
+  }
+
+  function removeSelected() {
+    if (!selected) return;
+    setPlaced((prev) => prev.filter((p) => p.instanceId !== selected.instanceId));
+    setSelectedId(null);
+  }
+
+  // Serialize the neutral contract that a CAD add-in would consume.
+  function exportContract() {
+    const contract = {
+      schemaVersion: "0.1.0",
+      panel: PANEL,
+      equipment: [...placed]
+        .sort((a, b) => a.startRU - b.startRU)
+        .map((p) => {
+          const item = catalogByType(p.type);
+          return {
+            instanceId: p.instanceId,
+            type: p.type,
+            category: item.category,
+            tag: p.tag,
+            startRU: p.startRU,
+            ru: item.ru,
+            terminals: item.terminals,
+            data: p.data,
+          };
+        }),
+    };
+    const blob = new Blob([JSON.stringify(contract, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "panel.contract.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", width: "100vw" }}>
-      <header
+    <div style={{ display: "flex", height: "100vh", width: "100vw", fontSize: 13 }}>
+      {/* Catalog */}
+      <aside
         style={{
-          height: 44,
+          width: 190,
           flexShrink: 0,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          padding: "0 12px",
-          borderBottom: "1px solid #ccc",
-          fontFamily: "system-ui, sans-serif",
+          borderRight: "1px solid #ccc",
+          padding: 10,
+          overflowY: "auto",
         }}
       >
-        <strong>{template.name}</strong>
-        <button onClick={() => setTemplate(null)} style={{ marginLeft: "auto", fontSize: 12 }}>
-          Change template
-        </button>
-      </header>
-
-      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <aside
-          style={{
-            width: 210,
-            flexShrink: 0,
-            borderRight: "1px solid #ccc",
-            padding: 12,
-            fontFamily: "system-ui, sans-serif",
-          }}
-        >
-          <h3 style={{ margin: "0 0 12px" }}>Catalog</h3>
-          {CATALOG.map((item) => (
-            <div
-              key={item.label}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData("application/reactflow", JSON.stringify(item));
-                e.dataTransfer.effectAllowed = "move";
-              }}
-              style={{
-                padding: "8px 10px",
-                marginBottom: 8,
-                border: "1px solid #888",
-                borderRadius: 4,
-                background: "#fafafa",
-                cursor: "grab",
-                fontSize: 13,
-              }}
-            >
-              {item.label}
+        <h3 style={{ margin: "0 0 8px" }}>Catalog</h3>
+        {CATALOG.map((item) => (
+          <div
+            key={item.type}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(DND_TYPE, item.type);
+              e.dataTransfer.effectAllowed = "copy";
+            }}
+            style={{
+              padding: "5px 8px",
+              marginBottom: 5,
+              border: "1px solid #888",
+              borderRadius: 3,
+              background: "#fafafa",
+              cursor: "grab",
+            }}
+          >
+            <div style={{ fontWeight: 600, fontSize: 12 }}>{item.type}</div>
+            <div style={{ color: "#666", fontSize: 11 }}>
+              {item.category} · {item.ru}RU
             </div>
-          ))}
-          <p style={{ fontSize: 11, color: "#666", marginTop: 16 }}>
-            Drag a component into a panel row. Drag terminal → terminal to wire.
-          </p>
-        </aside>
+          </div>
+        ))}
+      </aside>
 
-        <ReactFlowProvider>
-          <Canvas template={template} />
-        </ReactFlowProvider>
-      </div>
+      {/* Rack views (front + rear, synced) */}
+      <main style={{ flex: 1, padding: 12, overflow: "auto", background: "#f7f7f7" }}>
+        <div style={{ marginBottom: 10 }}>
+          <strong>{PANEL.templateId}</strong> — {PANEL.widthIn}"W × {PANEL.heightIn}"H ·{" "}
+          {PANEL.totalRU}RU
+          <button onClick={exportContract} style={{ marginLeft: 12 }}>
+            Export contract JSON
+          </button>
+        </div>
+        <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>
+          <Rack
+            title="FRONT ELEVATION"
+            view="front"
+            panel={PANEL}
+            placed={placed}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onDropItem={handleDrop}
+          />
+          <Rack
+            title="REAR VIEW (terminals)"
+            view="rear"
+            panel={PANEL}
+            placed={placed}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onDropItem={handleDrop}
+          />
+        </div>
+      </main>
+
+      {/* Property panel */}
+      <aside
+        style={{
+          width: 240,
+          flexShrink: 0,
+          borderLeft: "1px solid #ccc",
+          padding: 10,
+        }}
+      >
+        <h3 style={{ margin: "0 0 8px" }}>Properties</h3>
+        {!selected && <div style={{ color: "#888" }}>Select equipment to edit.</div>}
+        {selected && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ fontSize: 11, color: "#666" }}>
+              {selected.type} · {catalogByType(selected.type).ru}RU · @RU
+              {selected.startRU}
+            </div>
+            <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <span style={{ fontSize: 11, color: "#666" }}>Tag</span>
+              <input value={selected.tag} onChange={(e) => updateTag(e.target.value)} />
+            </label>
+            <div>
+              <div style={{ fontSize: 11, color: "#666", marginBottom: 2 }}>
+                Terminals ({catalogByType(selected.type).terminals.length})
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                {catalogByType(selected.type).terminals.map((t) => (
+                  <span
+                    key={t.id}
+                    style={{
+                      border: "1px solid #bbb",
+                      borderRadius: 2,
+                      padding: "0 3px",
+                      fontSize: 10,
+                    }}
+                  >
+                    {t.id}
+                    {t.fn ? `:${t.fn}` : ""}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button onClick={removeSelected} style={{ marginTop: 4, color: "#b91c1c" }}>
+              Delete
+            </button>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }
