@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Neutral contract + layout math. No AutoCAD dependency, so it builds and is
+    testable anywhere. Targets net8.0 to match AutoCAD 2026 (which runs .NET 8);
+    retarget to netstandard2.0 if you ever need to support AutoCAD <= 2024 (.NET FW 4.8).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="UPanel.AutoCAD/UPanel.AutoCAD.csproj" />
+  <Project Path="UPanel.Cli/UPanel.Cli.csproj" />
+  <Project Path="UPanel.Contract/UPanel.Contract.csproj" />
+</Solution>
