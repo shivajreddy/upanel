@@ -3,7 +3,8 @@
   <!--
     AutoCAD 2026 plugin. Matches AutoCAD 2026's runtime (net8.0-windows) and
     references its managed API assemblies directly from the install (not copied
-    to output, since AutoCAD provides them at runtime). Load in AutoCAD with NETLOAD.
+    to output, since AutoCAD provides them at runtime). A post-build target deploys
+    a bundle to ApplicationPlugins so AutoCAD auto-loads it (see bottom of file).
   -->
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -33,5 +34,36 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <!--
+    Post-build deploy (the AutoCAD analog of copying a Revit .addin to the Addins
+    folder): assemble a UPanel.bundle and copy it to AutoCAD's per-user
+    ApplicationPlugins folder. AutoCAD auto-loads it on next startup - no NETLOAD.
+
+      Disable with:  dotnet build -p:DeployToAutoCAD=false
+
+    Note: if AutoCAD is running it locks the DLLs; the copy is skipped and the build
+    still succeeds (ContinueOnError). Close AutoCAD to redeploy.
+  -->
+  <PropertyGroup>
+    <DeployToAutoCAD Condition="'$(DeployToAutoCAD)' == ''">true</DeployToAutoCAD>
+    <AutoCADBundleDir>$(APPDATA)\Autodesk\ApplicationPlugins\UPanel.bundle</AutoCADBundleDir>
+  </PropertyGroup>
+
+  <Target Name="DeployBundleToAutoCAD" AfterTargets="Build" Condition="'$(DeployToAutoCAD)' == 'true'">
+    <ItemGroup>
+      <BundlePayload Include="$(TargetDir)*.dll;$(TargetDir)*.pdb;$(TargetDir)*.deps.json" />
+    </ItemGroup>
+    <MakeDir Directories="$(AutoCADBundleDir)\Contents" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\PackageContents.xml"
+          DestinationFolder="$(AutoCADBundleDir)"
+          SkipUnchangedFiles="false"
+          ContinueOnError="true" />
+    <Copy SourceFiles="@(BundlePayload)"
+          DestinationFolder="$(AutoCADBundleDir)\Contents"
+          SkipUnchangedFiles="false"
+          ContinueOnError="true" />
+    <Message Importance="high" Text="uPanel: deployed bundle -> $(AutoCADBundleDir)" />
+  </Target>
 
 </Project>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AutoCAD plug-in bundle manifest. When this bundle folder lives in
+  %APPDATA%\Autodesk\ApplicationPlugins\, AutoCAD auto-loads it at startup
+  (the AutoCAD equivalent of a Revit .addin). SeriesMin/Max target AutoCAD
+  2025 (R25.0) and 2026 (R25.1), both of which run on .NET 8.
+-->
+<ApplicationPackage
+    SchemaVersion="1.0"
+    AutodeskProduct="AutoCAD"
+    ProductType="Application"
+    Name="UPanel"
+    AppVersion="0.1.0"
+    Description="uPanel - P&amp;C panel drawing generator"
+    ProductCode="{B060287C-1C69-47B9-94FE-B1B5C791555C}">
+
+  <CompanyDetails Name="Ulteig" />
+
+  <Components Description="uPanel .NET 8 module">
+    <RuntimeRequirements
+        OS="Win64"
+        Platform="AutoCAD*"
+        SeriesMin="R25.0"
+        SeriesMax="R25.1" />
+    <ComponentEntry
+        AppName="UPanel"
+        Version="0.1.0"
+        ModuleName="./Contents/UPanel.AutoCAD.dll"
+        LoadOnAutoCADStartup="True"
+        LoadOnCommandInvocation="True">
+      <Commands GroupName="UPANEL">
+        <Command Global="UPANELIMPORT" Local="UPANELIMPORT" />
+      </Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>
