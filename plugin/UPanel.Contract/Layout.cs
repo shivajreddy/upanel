@@ -14,11 +14,22 @@ public readonly record struct SceneRect(double X, double Y, double W, double H, 
 /// <summary>Left-justified text, position = lower-left, in world inches.</summary>
 public readonly record struct SceneText(double X, double Y, double Height, string Value, string Layer);
 
+/// <summary>A point in world inches.</summary>
+public readonly record struct P2(double X, double Y);
+
+/// <summary>An open polyline (wires, symbol strokes).</summary>
+public sealed record SceneLine(IReadOnlyList<P2> Points, string Layer);
+
+/// <summary>A circle (terminal nodes, CT/PT windings).</summary>
+public readonly record struct SceneCircle(double X, double Y, double R, string Layer);
+
 /// <summary>Everything to draw, already positioned in world coordinates.</summary>
 public sealed class Scene
 {
     public List<SceneRect> Rects { get; } = new();
     public List<SceneText> Texts { get; } = new();
+    public List<SceneLine> Lines { get; } = new();
+    public List<SceneCircle> Circles { get; } = new();
 }
 
 /// <summary>

@@ -44,16 +44,21 @@ public class PanelCommands
             return;
         }
 
-        Scene scene = SceneLayout.Build(contract);
+        Scene elevation = SceneLayout.Build(contract);
+        Scene schematic = SchematicLayout.Build(contract, out string? boundRelay);
+        var schedules = Schedules.BuildAll(contract);
 
         using (doc.LockDocument())
         {
-            AcadDrawing.Draw(doc.Database, scene);
+            AcadDrawing.Draw(doc.Database, elevation);
+            AcadDrawing.Draw(doc.Database, schematic);
+            AcadDrawing.DrawSchedules(doc.Database, schedules);
         }
 
         ed.WriteMessage(
             $"\nuPanel: drew '{contract.Panel.Name}' — {contract.Devices.Count} devices, " +
-            $"{contract.Conductors.Count} wires across FRONT / REAR / INSIDE-LEFT / INSIDE-RIGHT.");
+            $"{contract.Conductors.Count} wires, {schedules.Count} schedules. Schematic: " +
+            $"{(boundRelay is null ? "none" : $"typical CT circuit for {boundRelay}")}.");
         ed.Regen();
     }
 }

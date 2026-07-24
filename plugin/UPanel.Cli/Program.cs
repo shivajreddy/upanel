@@ -50,5 +50,20 @@ foreach (var c in contract.Conductors)
 
 var scene = Layout.Build(contract);
 Console.WriteLine();
-Console.WriteLine($"scene         : {scene.Rects.Count} rects, {scene.Texts.Count} texts across 4 views");
+Console.WriteLine($"elevation     : {scene.Rects.Count} rects, {scene.Texts.Count} texts across 4 views");
+
+var schematic = SchematicLayout.Build(contract, out var boundRelay);
+Console.WriteLine(
+    $"schematic     : bound to {boundRelay ?? "(none)"} — " +
+    $"{schematic.Lines.Count} wires, {schematic.Circles.Count} nodes, " +
+    $"{schematic.Rects.Count} boundary, {schematic.Texts.Count} labels");
+
+foreach (var s in Schedules.BuildAll(contract))
+{
+    Console.WriteLine();
+    Console.WriteLine($"== {s.Title} ==");
+    Console.WriteLine("  " + string.Join(" | ", s.Headers));
+    foreach (var row in s.Rows)
+        Console.WriteLine("  " + string.Join(" | ", row));
+}
 return 0;

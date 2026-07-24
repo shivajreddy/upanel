@@ -12,7 +12,7 @@
   },
   "devices": [
     { "instanceId": "blk-1", "type": "Blank Panel", "category": "Filler", "tag": "BLANK PANEL", "topRU": 0, "ru": 2, "heightIn": 3.5, "xFrac": 0, "wFrac": 1, "terminals": [], "data": [] },
-    { "instanceId": "AA", "type": "SEL-311L", "category": "Relay", "tag": "87L1P", "desig": "AA", "nameplate": "NP2", "topRU": 2, "ru": 4, "heightIn": 7, "xFrac": 0, "wFrac": 1, "terminals": [{ "id": "Z07", "fn": "IAW" }, { "id": "Z13", "fn": "VA" }], "data": [] },
+    { "instanceId": "AA", "type": "SEL-311L", "category": "Relay", "tag": "87L1P", "desig": "AA", "nameplate": "NP2", "topRU": 2, "ru": 4, "heightIn": 7, "xFrac": 0, "wFrac": 1, "terminals": [{ "id": "Z07", "fn": "IAW" }, { "id": "Z08", "fn": "IBW" }, { "id": "Z09", "fn": "ICW" }, { "id": "Z13", "fn": "VA" }], "data": [] },
     { "instanceId": "BC", "type": "FT-19R", "category": "Test Switch", "tag": "87L1P TS", "desig": "BC", "nameplate": "NP3", "topRU": 6, "ru": 3, "heightIn": 5.25, "xFrac": 0.03, "wFrac": 0.3, "terminals": [], "data": [] },
     { "instanceId": "BB", "type": "FT-19R", "category": "Test Switch", "tag": "87L1P TS", "desig": "BB", "nameplate": "NP4", "topRU": 6, "ru": 3, "heightIn": 5.25, "xFrac": 0.35, "wFrac": 0.3, "terminals": [], "data": [] },
     { "instanceId": "BA", "type": "FT-19R", "category": "Test Switch", "tag": "87L1P TS", "desig": "BA", "nameplate": "NP5", "topRU": 6, "ru": 3, "heightIn": 5.25, "xFrac": 0.67, "wFrac": 0.3, "terminals": [], "data": [] },
