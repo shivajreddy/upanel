@@ -52,8 +52,8 @@ public class PanelCommands
         }
 
         ed.WriteMessage(
-            $"\nuPanel: drew '{contract.Panel.Name}' — {contract.Equipment.Count} components " +
-            $"across FRONT / REAR / INSIDE-LEFT / INSIDE-RIGHT.");
+            $"\nuPanel: drew '{contract.Panel.Name}' — {contract.Devices.Count} devices, " +
+            $"{contract.Conductors.Count} wires across FRONT / REAR / INSIDE-LEFT / INSIDE-RIGHT.");
         ed.Regen();
     }
 }

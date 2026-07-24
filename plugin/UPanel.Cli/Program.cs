@@ -12,39 +12,43 @@ if (!File.Exists(path))
 
 var contract = ContractLoader.Load(path);
 var p = contract.Panel;
+var tagOf = contract.Devices.ToDictionary(d => d.InstanceId, d => d.Tag);
 
 Console.WriteLine($"schemaVersion : {contract.SchemaVersion}");
 Console.WriteLine($"panel         : {p.Name}  ({p.Subtitle})");
 Console.WriteLine($"enclosure     : {p.WidthIn}\"W x {p.HeightIn}\"H, {p.TotalRU}RU  (1RU = {Layout.RuIn}\")");
-Console.WriteLine($"margins        : top {p.MarginTopIn}\", bottom {p.MarginBottomIn}\"");
-Console.WriteLine($"equipment      : {contract.Equipment.Count} items");
+Console.WriteLine(
+    $"devices       : {contract.Devices.Count}  " +
+    $"({contract.Devices.Count(Layout.IsPlaced)} rack-placed, {contract.Devices.Count(d => !Layout.IsPlaced(d))} inline)");
+Console.WriteLine($"conductors    : {contract.Conductors.Count}");
 Console.WriteLine();
 
-// RU coverage / overlap sanity (helps catch a malformed contract early).
-var covered = 0;
-var occupied = new HashSet<(int ru, int col)>();
-foreach (var e in contract.Equipment)
+Console.WriteLine("rack-placed devices (front-view CAD rect, world inches, Y up):");
+Console.WriteLine($"  {"tag",-16}{"type",-12}{"desig",-6}{"RU",-8}{"x,y",-15}{"w x h"}");
+Console.WriteLine(new string('-', 74));
+foreach (var d in contract.Devices.Where(Layout.IsPlaced).OrderBy(d => d.TopRU).ThenBy(d => d.XFrac))
 {
-    var col = (int)Math.Round(e.XFrac * 100);
-    for (var r = e.TopRU; r < e.TopRU + e.Ru; r++)
-        if (occupied.Add((r, col)))
-            covered++;
+    var r = Layout.FrontRect(p, d);
+    Console.WriteLine(
+        $"  {d.Tag,-16}{d.Type,-12}{d.Desig ?? "",-6}{$"{d.TopRU}+{d.Ru}",-8}" +
+        $"{$"{r.X:0.0},{r.Y:0.0}",-15}{r.W:0.0} x {r.H:0.0}");
 }
 
-Console.WriteLine("understood items (front-view CAD rect, world inches, Y up):");
-Console.WriteLine($"  {"tag",-16}{"type",-12}{"desig",-6}{"NP",-6}{"RU",-8}{"h\"",-7}{"x,y",-16}{"w x h"}");
-Console.WriteLine(new string('-', 92));
-foreach (var e in contract.Equipment.OrderBy(e => e.TopRU).ThenBy(e => e.XFrac))
+Console.WriteLine();
+Console.WriteLine("inline devices (connectivity only):");
+foreach (var d in contract.Devices.Where(d => !Layout.IsPlaced(d)))
+    Console.WriteLine($"  {d.Tag,-16}{d.Type,-18}{d.Terminals.Count} terminals");
+
+Console.WriteLine();
+Console.WriteLine("from-to (conductors):");
+foreach (var c in contract.Conductors)
 {
-    var r = Layout.FrontRect(p, e);
-    Console.WriteLine(
-        $"  {e.Tag,-16}{e.Type,-12}{e.Desig ?? "",-6}{e.Nameplate ?? "",-6}" +
-        $"{$"{e.TopRU}+{e.Ru}",-8}{e.Ru * Layout.RuIn,-7:0.00}" +
-        $"{$"{r.X:0.0},{r.Y:0.0}",-16}{r.W:0.0} x {r.H:0.0}");
+    var from = $"{tagOf.GetValueOrDefault(c.From.InstanceId, c.From.InstanceId)}.{c.From.TerminalId}";
+    var to = $"{tagOf.GetValueOrDefault(c.To.InstanceId, c.To.InstanceId)}.{c.To.TerminalId}";
+    Console.WriteLine($"  {c.Id,-6}{from,-16} -> {to,-16} {c.Gauge} {c.Color} {c.Circuit}");
 }
 
 var scene = Layout.Build(contract);
 Console.WriteLine();
 Console.WriteLine($"scene         : {scene.Rects.Count} rects, {scene.Texts.Count} texts across 4 views");
-Console.WriteLine($"               (front+rear draw components; inside-left/right are outlines for now)");
 return 0;

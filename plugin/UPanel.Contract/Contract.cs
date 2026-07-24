@@ -1,11 +1,12 @@
 namespace UPanel.Contract;
 
-/// <summary>Root of the neutral contract exported by the uPanel UI (schemaVersion 0.2.0).</summary>
+/// <summary>Root of the neutral contract exported by the uPanel UI (schemaVersion 0.3.0).</summary>
 public sealed class PanelContract
 {
     public string SchemaVersion { get; set; } = "";
     public PanelDto Panel { get; set; } = new();
-    public List<EquipmentDto> Equipment { get; set; } = new();
+    public List<DeviceDto> Devices { get; set; } = new();
+    public List<ConductorDto> Conductors { get; set; } = new();
 }
 
 /// <summary>The panel enclosure. All dimensions are in inches.</summary>
@@ -21,8 +22,12 @@ public sealed class PanelDto
     public int TotalRU { get; set; }
 }
 
-/// <summary>A placed equipment instance. Vertical span = TopRU..TopRU+Ru; horizontal span = XFrac..XFrac+WFrac.</summary>
-public sealed class EquipmentDto
+/// <summary>
+/// A device instance. Rack-mounted devices carry placement (TopRU/Ru/XFrac/WFrac);
+/// inline devices (fuses, terminal blocks, CT/PT blocks) leave placement null and
+/// live only in the connectivity graph.
+/// </summary>
+public sealed class DeviceDto
 {
     public string InstanceId { get; set; } = "";
     public string Type { get; set; } = "";
@@ -30,13 +35,30 @@ public sealed class EquipmentDto
     public string Tag { get; set; } = "";
     public string? Desig { get; set; }
     public string? Nameplate { get; set; }
-    public int TopRU { get; set; }
-    public int Ru { get; set; }
-    public double HeightIn { get; set; }
-    public double XFrac { get; set; }
-    public double WFrac { get; set; }
+    public int? TopRU { get; set; }
+    public int? Ru { get; set; }
+    public double? HeightIn { get; set; }
+    public double? XFrac { get; set; }
+    public double? WFrac { get; set; }
     public List<TerminalDto> Terminals { get; set; } = new();
     public List<DataField> Data { get; set; } = new();
+}
+
+/// <summary>A physical wire between two device terminals.</summary>
+public sealed class ConductorDto
+{
+    public string Id { get; set; } = "";
+    public EndpointDto From { get; set; } = new();
+    public EndpointDto To { get; set; } = new();
+    public string? Gauge { get; set; }
+    public string? Color { get; set; }
+    public string? Circuit { get; set; }
+}
+
+public sealed class EndpointDto
+{
+    public string InstanceId { get; set; } = "";
+    public string TerminalId { get; set; } = "";
 }
 
 public sealed class TerminalDto

@@ -23,8 +23,9 @@ public sealed class Scene
 
 /// <summary>
 /// Pure geometry: converts the neutral contract into a drawable scene of the four
-/// panel views laid out side by side. No AutoCAD dependency, so the same math is
-/// verified by the CLI and consumed by the plugin.
+/// panel views. Only rack-placed devices are drawn in the elevations; inline
+/// devices (fuses / terminal blocks) live in the connectivity graph and surface
+/// in the schematic / from-to views (later stages).
 /// </summary>
 public static class SceneLayout
 {
@@ -46,6 +47,10 @@ public static class SceneLayout
         (ViewKind.InsideRight, "INSIDE RIGHT", false),
     };
 
+    /// <summary>True when a device carries rack placement (relays, meters, test switches...).</summary>
+    public static bool IsPlaced(DeviceDto d) =>
+        d.TopRU is not null && d.Ru is not null && d.XFrac is not null && d.WFrac is not null;
+
     public static Scene Build(PanelContract contract)
     {
         var scene = new Scene();
@@ -66,17 +71,20 @@ public static class SceneLayout
                 continue;
 
             var innerW = p.WidthIn - 2 * InsetIn;
-            foreach (var e in contract.Equipment)
+            foreach (var d in contract.Devices)
             {
-                var x = xOff + InsetIn + e.XFrac * innerW;
-                var w = e.WFrac * innerW;
-                var yTop = p.HeightIn - (p.MarginTopIn + e.TopRU * RuIn);
-                var h = e.Ru * RuIn;
+                if (!IsPlaced(d))
+                    continue; // inline device - not in the elevation
+
+                var x = xOff + InsetIn + d.XFrac!.Value * innerW;
+                var w = d.WFrac!.Value * innerW;
+                var yTop = p.HeightIn - (p.MarginTopIn + d.TopRU!.Value * RuIn);
+                var h = d.Ru!.Value * RuIn;
                 var yBottom = yTop - h;
 
-                scene.Rects.Add(new SceneRect(x, yBottom, w, h, LayerComponent, e.InstanceId));
+                scene.Rects.Add(new SceneRect(x, yBottom, w, h, LayerComponent, d.InstanceId));
 
-                var label = string.IsNullOrEmpty(e.Desig) ? e.Tag : e.Desig!;
+                var label = string.IsNullOrEmpty(d.Desig) ? d.Tag : d.Desig!;
                 scene.Texts.Add(new SceneText(x + 0.15, yTop - 0.7, LabelTextIn, label, LayerText));
             }
         }
@@ -84,14 +92,14 @@ public static class SceneLayout
         return scene;
     }
 
-    /// <summary>Front-view rectangle for a single item (used by the CLI harness to show per-item math).</summary>
-    public static SceneRect FrontRect(PanelDto p, EquipmentDto e)
+    /// <summary>Front-view rectangle for a single placed device (CLI harness).</summary>
+    public static SceneRect FrontRect(PanelDto p, DeviceDto d)
     {
         var innerW = p.WidthIn - 2 * InsetIn;
-        var x = InsetIn + e.XFrac * innerW;
-        var w = e.WFrac * innerW;
-        var yTop = p.HeightIn - (p.MarginTopIn + e.TopRU * RuIn);
-        var h = e.Ru * RuIn;
-        return new SceneRect(x, yTop - h, w, h, LayerComponent, e.InstanceId);
+        var x = InsetIn + d.XFrac!.Value * innerW;
+        var w = d.WFrac!.Value * innerW;
+        var yTop = p.HeightIn - (p.MarginTopIn + d.TopRU!.Value * RuIn);
+        var h = d.Ru!.Value * RuIn;
+        return new SceneRect(x, yTop - h, w, h, LayerComponent, d.InstanceId);
     }
 }

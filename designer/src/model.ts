@@ -1,9 +1,10 @@
-// Domain model + device catalog, grounded in the Ulteig P&C panel drawings.
+// Domain model, grounded in the Ulteig P&C panel + schematic drawings.
 //
-// A panel is a 19" rack. Vertical position is measured in RU (rack units,
-// 1RU = 1.75"). Equipment can also be placed horizontally within the panel
-// width (test-switch triplets sit 3-across in one RU band), so a placement
-// carries both a vertical span (topRU + ru) and a horizontal span (xFrac + wFrac).
+// The spine is a CONNECTIVITY GRAPH: every physical thing - relays, meters,
+// test switches, fuses, terminal blocks, CT/PT shorting blocks - is a Device
+// with Terminals. Wires are Conductors joining one terminal to another.
+// Every drawing (front / rear / schematic / from-to list) is a projection of
+// this one graph. Rack placement is just optional geometry a device may carry.
 
 // ---- scale ---------------------------------------------------------------
 
@@ -27,22 +28,26 @@ export type Category =
   | "Control Switch"
   | "DFR"
   | "Filler"
-  | "Power";
+  | "Power"
+  | "Terminal Block"
+  | "Fuse"
+  | "CT Block";
 
 export type CatalogItem = {
   type: string; // catalog / model number
   category: Category;
-  defaultRu: number; // height used when dragged from the catalog
+  defaultRu: number;
   defaultTag: string;
-  terminals: Terminal[]; // rear connector points
+  terminals: Terminal[];
+  rackMounted: boolean; // true = occupies a rack slot; false = internal/inline device
 };
+
+const seq = (n: number, prefix = ""): Terminal[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i + 1}` }));
 
 export const CATALOG: CatalogItem[] = [
   {
-    type: "SEL-311L",
-    category: "Relay",
-    defaultRu: 4,
-    defaultTag: "87L1P",
+    type: "SEL-311L", category: "Relay", defaultRu: 4, defaultTag: "87L1P", rackMounted: true,
     terminals: [
       { id: "Z07", fn: "IAW" }, { id: "Z08", fn: "IBW" }, { id: "Z09", fn: "ICW" },
       { id: "Z10", fn: "IAX" }, { id: "Z11", fn: "IBX" }, { id: "Z12", fn: "ICX" },
@@ -52,23 +57,16 @@ export const CATALOG: CatalogItem[] = [
     ],
   },
   {
-    type: "SEL-411L",
-    category: "Relay",
-    defaultRu: 5,
-    defaultTag: "87L1P",
+    type: "SEL-411L", category: "Relay", defaultRu: 5, defaultTag: "87L1P", rackMounted: true,
     terminals: [
-      { id: "Z07", fn: "IAW" }, { id: "Z08", fn: "IBW" }, { id: "Z09", fn: "ICW" },
-      { id: "Z10", fn: "IAX" }, { id: "Z11", fn: "IBX" }, { id: "Z12", fn: "ICX" },
-      { id: "Z13", fn: "VA" }, { id: "Z14", fn: "VB" }, { id: "Z15", fn: "VC" },
+      { id: "Z01", fn: "IAW" }, { id: "Z02", fn: "IBW" }, { id: "Z03", fn: "ICW" },
+      { id: "Z07", fn: "IAX" }, { id: "Z08", fn: "IBX" }, { id: "Z09", fn: "ICX" },
+      { id: "Z13", fn: "VAY" }, { id: "Z15", fn: "VBY" }, { id: "Z17", fn: "VCY" },
       { id: "B01", fn: "TRIP" }, { id: "B03", fn: "CLOSE" },
-      { id: "A01", fn: "PWR+" }, { id: "A02", fn: "PWR-" },
     ],
   },
   {
-    type: "SEL-351S",
-    category: "Relay",
-    defaultRu: 3,
-    defaultTag: "11H1",
+    type: "SEL-351S", category: "Relay", defaultRu: 3, defaultTag: "11H1", rackMounted: true,
     terminals: [
       { id: "Z01", fn: "IA" }, { id: "Z02", fn: "IB" }, { id: "Z03", fn: "IC" },
       { id: "Z09", fn: "VA" }, { id: "Z10", fn: "VB" }, { id: "Z11", fn: "VC" },
@@ -78,52 +76,39 @@ export const CATALOG: CatalogItem[] = [
     ],
   },
   {
-    type: "SEL-735",
-    category: "Meter",
-    defaultRu: 5,
-    defaultTag: "MTR1",
+    type: "SEL-735", category: "Meter", defaultRu: 5, defaultTag: "MTR1", rackMounted: true,
     terminals: [
       { id: "Z01", fn: "IAW" }, { id: "Z02", fn: "IBW" }, { id: "Z03", fn: "ICW" },
       { id: "Z09", fn: "VA" }, { id: "Z10", fn: "VB" }, { id: "Z11", fn: "VC" },
       { id: "A01", fn: "PWR+" }, { id: "A02", fn: "PWR-" },
     ],
   },
+  { type: "FT-19R", category: "Test Switch", defaultRu: 3, defaultTag: "TS", rackMounted: true, terminals: seq(10) },
   {
-    type: "FT-19R",
-    category: "Test Switch",
-    defaultRu: 3,
-    defaultTag: "TS",
-    terminals: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1) })),
-  },
-  {
-    type: "78PB10D",
-    category: "Lockout",
-    defaultRu: 4,
-    defaultTag: "86BF1",
+    type: "78PB10D", category: "Lockout", defaultRu: 4, defaultTag: "86BF1", rackMounted: true,
     terminals: [
       { id: "11" }, { id: "12" }, { id: "21" }, { id: "22" },
       { id: "31" }, { id: "32" }, { id: "41" }, { id: "42" },
     ],
   },
   {
-    type: "74PD202LT",
-    category: "Control Switch",
-    defaultRu: 4,
-    defaultTag: "52CS",
+    type: "74PD202LT", category: "Control Switch", defaultRu: 4, defaultTag: "52CS", rackMounted: true,
     terminals: [
       { id: "A" }, { id: "B" }, { id: "C" }, { id: "D" },
       { id: "E" }, { id: "F" }, { id: "G" }, { id: "H" },
     ],
   },
+  { type: "DFR Module", category: "DFR", defaultRu: 3, defaultTag: "DFR-VTL1", rackMounted: true, terminals: seq(8, "V") },
+  { type: "Power Strip", category: "Power", defaultRu: 1, defaultTag: "PWR", rackMounted: true, terminals: [] },
+  { type: "Blank Panel", category: "Filler", defaultRu: 1, defaultTag: "BLANK PANEL", rackMounted: true, terminals: [] },
+
+  // ---- inline / internal devices (first-class in the graph, not rack-mounted) ----
+  { type: "Terminal Block", category: "Terminal Block", defaultRu: 0, defaultTag: "TS", rackMounted: false, terminals: seq(12) },
   {
-    type: "DFR Module",
-    category: "DFR",
-    defaultRu: 3,
-    defaultTag: "DFR-VTL1",
-    terminals: Array.from({ length: 8 }, (_, i) => ({ id: `V${i + 1}` })),
+    type: "Fuse", category: "Fuse", defaultRu: 0, defaultTag: "FU", rackMounted: false,
+    terminals: [{ id: "1", fn: "LINE" }, { id: "2", fn: "LOAD" }],
   },
-  { type: "Power Strip", category: "Power", defaultRu: 1, defaultTag: "PWR", terminals: [] },
-  { type: "Blank Panel", category: "Filler", defaultRu: 1, defaultTag: "BLANK PANEL", terminals: [] },
+  { type: "CT Shorting Block", category: "CT Block", defaultRu: 0, defaultTag: "CTB", rackMounted: false, terminals: seq(4) },
 ];
 
 export const CATEGORY_COLOR: Record<Category, string> = {
@@ -135,21 +120,39 @@ export const CATEGORY_COLOR: Record<Category, string> = {
   DFR: "#e0e7ff",
   Filler: "#f3f4f6",
   Power: "#fce7f3",
+  "Terminal Block": "#e5e7eb",
+  Fuse: "#ffedd5",
+  "CT Block": "#cffafe",
 };
 
-// ---- placed instances ----------------------------------------------------
+// ---- devices + connectivity ----------------------------------------------
 
-export type Placed = {
+/** A device instance. Rack-mounted devices carry placement (topRU/ru/xFrac/wFrac); inline devices don't. */
+export type Device = {
   instanceId: string;
   type: string; // -> CatalogItem.type
-  tag: string; // functional tag / section label
-  desig?: string; // rear designator (AA, DA, GA, BC...)
-  np?: string; // nameplate id (NP1, NP2...)
-  topRU: number; // 0-indexed RU band from top
-  ru: number; // vertical span
-  xFrac: number; // 0..1 horizontal start within rack width
-  wFrac: number; // 0..1 horizontal width
+  tag: string;
+  desig?: string;
+  np?: string;
+  topRU?: number;
+  ru?: number;
+  xFrac?: number;
+  wFrac?: number;
   data: { key: string; value: string }[];
+};
+
+export type PlacedDevice = Device & { topRU: number; ru: number; xFrac: number; wFrac: number };
+
+export type Endpoint = { instanceId: string; terminalId: string };
+
+/** A physical wire between two device terminals. */
+export type Conductor = {
+  id: string; // wire number
+  from: Endpoint;
+  to: Endpoint;
+  gauge?: string; // e.g. "#12"
+  color?: string; // e.g. "GRAY SIS"
+  circuit?: string; // CT | PT | DC | AC | ALARM | COMM
 };
 
 export type Panel = {
@@ -158,8 +161,8 @@ export type Panel = {
   subtitle: string;
   widthIn: number;
   heightIn: number;
-  marginTopIn: number; // dead space above the rack area
-  marginBottomIn: number; // dead space below the rack area
+  marginTopIn: number;
+  marginBottomIn: number;
   totalRU: number;
 };
 
@@ -169,20 +172,30 @@ export function catalogByType(type: string): CatalogItem {
   return item;
 }
 
-// Pixel rectangle of a placement inside the panel box (origin = panel box top-left).
-export function placedRect(p: Placed, panel: Panel) {
+export function terminalsOf(device: Device): Terminal[] {
+  return catalogByType(device.type).terminals;
+}
+
+export function hasPlacement(d: Device): d is PlacedDevice {
+  return (
+    d.topRU !== undefined && d.ru !== undefined && d.xFrac !== undefined && d.wFrac !== undefined
+  );
+}
+
+/** Pixel rectangle of a placed device inside the panel box (origin = panel box top-left). */
+export function placedRect(d: PlacedDevice, panel: Panel) {
   const innerW = panel.widthIn * PX_PER_IN - 2 * RACK_INSET;
   return {
-    x: RACK_INSET + p.xFrac * innerW,
-    y: panel.marginTopIn * PX_PER_IN + p.topRU * ruPx,
-    w: p.wFrac * innerW,
-    h: p.ru * ruPx,
+    x: RACK_INSET + d.xFrac * innerW,
+    y: panel.marginTopIn * PX_PER_IN + d.topRU * ruPx,
+    w: d.wFrac * innerW,
+    h: d.ru * ruPx,
   };
 }
 
-// 2D (RU band x horizontal fraction) overlap / bounds check.
+/** 2D (RU band x horizontal fraction) overlap / bounds check against rack-mounted devices. */
 export function canPlace(
-  placed: Placed[],
+  devices: Device[],
   panel: Panel,
   topRU: number,
   ru: number,
@@ -191,11 +204,16 @@ export function canPlace(
   ignoreId?: string,
 ): boolean {
   if (topRU < 0 || topRU + ru > panel.totalRU) return false;
-  for (const p of placed) {
-    if (p.instanceId === ignoreId) continue;
-    const vOverlap = topRU < p.topRU + p.ru && p.topRU < topRU + ru;
-    const hOverlap = xFrac < p.xFrac + p.wFrac && p.xFrac < xFrac + wFrac;
+  for (const d of devices) {
+    if (d.instanceId === ignoreId || !hasPlacement(d)) continue;
+    const vOverlap = topRU < d.topRU + d.ru && d.topRU < topRU + ru;
+    const hOverlap = xFrac < d.xFrac + d.wFrac && d.xFrac < xFrac + wFrac;
     if (vOverlap && hOverlap) return false;
   }
   return true;
+}
+
+/** Conductors that touch a given device (either endpoint). */
+export function conductorsOf(conductors: Conductor[], instanceId: string): Conductor[] {
+  return conductors.filter((c) => c.from.instanceId === instanceId || c.to.instanceId === instanceId);
 }

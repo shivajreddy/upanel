@@ -3,10 +3,11 @@ import {
   DND_TYPE,
   PX_PER_IN,
   catalogByType,
+  hasPlacement,
   placedRect,
   ruPx,
+  type Device,
   type Panel,
-  type Placed,
 } from "./model";
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
   detail?: string;
   view: "front" | "rear";
   panel: Panel;
-  placed: Placed[];
+  devices: Device[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onDropItem: (type: string, topRU: number) => void;
@@ -28,7 +29,7 @@ export function Rack({
   detail,
   view,
   panel,
-  placed,
+  devices,
   selectedId,
   onSelect,
   onDropItem,
@@ -37,6 +38,7 @@ export function Rack({
   const boxH = panel.heightIn * PX_PER_IN;
   const rackTop = panel.marginTopIn * PX_PER_IN;
   const rackBottom = rackTop + panel.totalRU * ruPx;
+  const placed = devices.filter(hasPlacement);
 
   // 0,5,10..45,48 tick marks (value measured from the bottom of the rack).
   const ticks = [...Array.from({ length: 10 }, (_, i) => i * 5), panel.totalRU];
