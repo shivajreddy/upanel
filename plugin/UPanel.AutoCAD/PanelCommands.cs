@@ -46,19 +46,21 @@ public class PanelCommands
 
         Scene elevation = SceneLayout.Build(contract);
         Scene schematic = SchematicLayout.Build(contract, out string? boundRelay);
+        Scene terminals = TerminalBlockLayout.Build(contract, out int tbStrips);
         var schedules = Schedules.BuildAll(contract);
 
         using (doc.LockDocument())
         {
             AcadDrawing.Draw(doc.Database, elevation);
             AcadDrawing.Draw(doc.Database, schematic);
+            AcadDrawing.Draw(doc.Database, terminals);
             AcadDrawing.DrawSchedules(doc.Database, schedules);
         }
 
         ed.WriteMessage(
             $"\nuPanel: drew '{contract.Panel.Name}' — {contract.Devices.Count} devices, " +
-            $"{contract.Conductors.Count} wires, {schedules.Count} schedules. Schematic: " +
-            $"{(boundRelay is null ? "none" : $"typical CT circuit for {boundRelay}")}.");
+            $"{contract.Conductors.Count} wires, {tbStrips} TB strips, {schedules.Count} schedules. " +
+            $"Schematic: {(boundRelay is null ? "none" : $"CT/PT/DC for {boundRelay}")}.");
         ed.Regen();
     }
 }

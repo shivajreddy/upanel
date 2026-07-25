@@ -7,6 +7,7 @@ public sealed class PanelContract
     public PanelDto Panel { get; set; } = new();
     public List<DeviceDto> Devices { get; set; } = new();
     public List<ConductorDto> Conductors { get; set; } = new();
+    public List<CableDto> Cables { get; set; } = new();
 }
 
 /// <summary>The panel enclosure. All dimensions are in inches.</summary>
@@ -59,6 +60,17 @@ public sealed class EndpointDto
 {
     public string InstanceId { get; set; } = "";
     public string TerminalId { get; set; } = "";
+}
+
+/// <summary>An inter-panel cable (feeds the cable schedule).</summary>
+public sealed class CableDto
+{
+    public string Id { get; set; } = "";
+    public string From { get; set; } = "";
+    public string To { get; set; } = "";
+    public int Cores { get; set; }
+    public string Gauge { get; set; } = "";
+    public string? DestDrawing { get; set; }
 }
 
 public sealed class TerminalDto

@@ -155,6 +155,16 @@ export type Conductor = {
   circuit?: string; // CT | PT | DC | AC | ALARM | COMM
 };
 
+/** An inter-panel cable (feeds the cable schedule). */
+export type Cable = {
+  id: string;
+  from: string;
+  to: string;
+  cores: number;
+  gauge: string;
+  destDrawing?: string;
+};
+
 export type Panel = {
   templateId: string;
   name: string;

@@ -9,7 +9,7 @@ public sealed record Schedule(string Title, IReadOnlyList<string> Headers, IRead
 /// </summary>
 public static class Schedules
 {
-    public static List<Schedule> BuildAll(PanelContract c) => new() { Bom(c), Nameplates(c), FromTo(c) };
+    public static List<Schedule> BuildAll(PanelContract c) => new() { Bom(c), Nameplates(c), FromTo(c), Cables(c) };
 
     /// <summary>Bill of material: devices rolled up by catalog type.</summary>
     public static Schedule Bom(PanelContract c)
@@ -62,6 +62,23 @@ public static class Schedules
             })
             .ToList();
         return new Schedule("WIRING (FROM-TO) LIST", new[] { "WIRE", "FROM", "TO", "GAUGE", "COLOR", "CIRCUIT" }, rows);
+    }
+
+    /// <summary>Inter-panel cable schedule.</summary>
+    public static Schedule Cables(PanelContract c)
+    {
+        var rows = c.Cables
+            .Select(cb => (IReadOnlyList<string>)new[]
+            {
+                cb.Id,
+                cb.From,
+                cb.To,
+                $"{cb.Cores}/C",
+                cb.Gauge,
+                cb.DestDrawing ?? "",
+            })
+            .ToList();
+        return new Schedule("CABLE SCHEDULE", new[] { "CABLE", "FROM", "TO", "CORES", "GAUGE", "DWG" }, rows);
     }
 
     private static int NpNumber(string np)

@@ -58,6 +58,9 @@ Console.WriteLine(
     $"{schematic.Lines.Count} wires, {schematic.Circles.Count} nodes, " +
     $"{schematic.Rects.Count} boundary, {schematic.Texts.Count} labels");
 
+var terminals = TerminalBlockLayout.Build(contract, out var tbStrips);
+Console.WriteLine($"term-blocks   : {tbStrips} strips — {terminals.Rects.Count} outlines, {terminals.Texts.Count} labels");
+
 foreach (var s in Schedules.BuildAll(contract))
 {
     Console.WriteLine();

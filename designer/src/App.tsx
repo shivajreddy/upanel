@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Rack } from "./Rack";
 import { InsideView } from "./InsideView";
-import { PANEL, DEVICES, CONDUCTORS } from "./template";
+import { PANEL, DEVICES, CONDUCTORS, CABLES } from "./template";
 import {
   CATALOG,
   DND_TYPE,
@@ -157,7 +157,7 @@ export default function App() {
 
   function exportContract() {
     const contract = {
-      schemaVersion: "0.3.0",
+      schemaVersion: "0.4.0",
       panel: PANEL,
       devices: devices.map((d) => ({
         instanceId: d.instanceId,
@@ -175,6 +175,7 @@ export default function App() {
         data: d.data,
       })),
       conductors,
+      cables: CABLES,
     };
     const blob = new Blob([JSON.stringify(contract, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);

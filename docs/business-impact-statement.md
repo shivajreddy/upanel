@@ -5,7 +5,7 @@
 **Area:** Ulteig Agile Projects\Digital\UCrush
 **Owner:** Shiva Reddy
 **Status:** Draft — quantitative figures pending SME interviews
-**Last updated:** 2026-07-17
+**Last updated:** 2026-07-24
 
 > **Note on numbers:** All quantitative values in Sections 6 and 7 are **ILLUSTRATIVE placeholders** that demonstrate the estimation model. They must be replaced with actuals gathered during the SME interviews in #35455. Placeholders are marked `<TBD>`.
 
@@ -110,6 +110,13 @@ Illustrative: `200 × (74 − 36)h × $95 ≈ $722K/yr` labor, plus avoided rewo
 
 Deliberately narrow: **end-to-end for a single panel** — author a schematic in the tool, export the contract, and generate that panel's DWG in AutoCAD (schematic + from-to list). Broader drawing types, multi-panel projects, and library breadth are explicitly out of scope for the MVP.
 
+**Prototype status (2026-07-24):** a working end-to-end prototype exists and already
+covers more drawing types than the MVP bar — front/rear/inside elevations, AC (CT and
+PT) and DC typical-circuit schematics, terminal-block diagram, and BOM / nameplate /
+from-to / cable schedules — all generated from one neutral contract. Symbol fidelity is
+deliberately low at this stage; breadth of the set was prioritized to validate the
+architecture. See `docs/architecture.md` for current status and known gaps.
+
 ## 9. Risks and Mitigations
 
 | Risk | Impact | Mitigation |
@@ -146,6 +153,8 @@ Deliberately narrow: **end-to-end for a single panel** — author a schematic in
 ## 13. Assumptions and Open Questions
 
 - Values in Sections 6–7 are placeholders pending SME interviews (#35455).
-- AutoCAD version(s) in use determine the add-in's .NET target — confirm.
+- ~~AutoCAD version(s) in use determine the add-in's .NET target — confirm.~~
+  **Resolved (2026-07-24):** AutoCAD **2026** (`R25.1`) runs **.NET 8**; the add-in
+  targets `net8.0-windows` and auto-loads via an ApplicationPlugins bundle.
 - Existing standard symbol-block and title-block libraries are available for reuse — confirm.
 - Panel volume and revision frequency to be sourced from project records.

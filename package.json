@@ -1,0 +1,13 @@
+{
+  "name": "upanel-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "uPanel monorepo: designer/ (React) + plugin/ (.NET AutoCAD) + contract/ (shared).",
+  "scripts": {
+    "start": "npm --prefix designer run dev",
+    "dev": "npm --prefix designer run dev",
+    "build": "npm --prefix designer run build",
+    "preview": "npm --prefix designer run preview",
+    "install:designer": "npm --prefix designer install"
+  }
+}

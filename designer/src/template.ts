@@ -1,4 +1,4 @@
-import type { Conductor, Device, Panel } from "./model";
+import type { Cable, Conductor, Device, Panel } from "./model";
 
 // FE-LINE.1MPT.CS enclosure - 28"W x 90"H, 48RU rack (48 x 1.75" = 84"),
 // with 3" dead space top and bottom (3 + 84 + 3 = 90).
@@ -77,4 +77,11 @@ export const CONDUCTORS: Conductor[] = [
   { id: "W002", from: { instanceId: "TS201", terminalId: "2" }, to: { instanceId: "AA", terminalId: "Z07" }, gauge: "#10", color: "GRAY SIS", circuit: "CT" },
   { id: "W003", from: { instanceId: "XFU1", terminalId: "1" }, to: { instanceId: "TS201", terminalId: "3" }, gauge: "#12", color: "GRAY SIS", circuit: "PT" },
   { id: "W004", from: { instanceId: "XFU1", terminalId: "2" }, to: { instanceId: "AA", terminalId: "Z13" }, gauge: "#12", color: "GRAY SIS", circuit: "PT" },
+];
+
+// Inter-panel cables (from the WD cable schedule).
+export const CABLES: Cable[] = [
+  { id: "PNL1-2A", from: "PANEL 2", to: "PANEL 1", cores: 12, gauge: "#12", destDrawing: "WD-C14" },
+  { id: "52H1CON1A", from: "PANEL 2", to: "MC1", cores: 12, gauge: "#10", destDrawing: "WD-C01" },
+  { id: "DCP1-13", from: "PANEL 2", to: "DC PANEL #1", cores: 2, gauge: "#10", destDrawing: "PNL-DC" },
 ];
