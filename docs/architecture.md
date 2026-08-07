@@ -144,6 +144,28 @@ projects. Reuse Ulteig's blocks by **reference**; don't recreate or pixel-parse 
 | Designer UI | `designer/src/` (`App.tsx`, `Rack.tsx`, `InsideView.tsx`) |
 | Plugin bundle manifest | `plugin/UPanel.AutoCAD/PackageContents.xml` |
 | Dev harness (no AutoCAD) | `plugin/UPanel.Cli` |
+| CAD detail rendering spike | `cad-viewer-spike/` (DXF → SVG, terminal anchors) |
+
+## Symbol / detail library (in progress)
+
+A device "detail" (the rear-view symbol on a wiring diagram) is **three layers**, not
+one picture:
+
+| Layer | What | Source |
+|---|---|---|
+| **Geometry** | the linework | the DWG/DXF block — static |
+| **Terminal anchors** | *named* points where `A1`, `C4`, `Z07`… physically land | authored in the block |
+| **Annotation** | the from-to text beside each terminal | **generated** from the connectivity graph |
+
+Terminal anchors are the load-bearing part: without them you cannot auto-place
+annotation, and you cannot click a terminal to wire it. **Convention:** a terminal
+anchor is a `TEXT`/`ATTDEF` entity whose value is the terminal id, placed *at* the
+landing point, on a layer named `TERMINALS` (block `ATTDEF` tags also work).
+
+**Browser reality:** DWG cannot be read in a browser (proprietary binary). The pipeline
+uses **DXF** as the interchange format (`DXFOUT` / ODA converter). AutoCAD output is
+unaffected — the plugin still `INSERT`s the original block for full fidelity, so the
+same source drives an approximate interactive view (React) and an exact drawing (CAD).
 
 ## Running it
 
