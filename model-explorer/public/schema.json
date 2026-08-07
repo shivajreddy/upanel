@@ -1,0 +1,541 @@
+{
+  "$ref": "#/definitions/UPanelContract",
+  "definitions": {
+    "Substation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique substation id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Substation name (KUHL RIDGE)."
+        },
+        "voltageLevels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/VoltageLevel"
+          },
+          "default": [],
+          "description": "Voltage levels in this substation."
+        },
+        "connectivityNodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ConnectivityNode"
+          },
+          "default": [],
+          "description": "Named equipotential nodes referenced by terminals."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "IEC 61850 Substation: the root of the physical hierarchy. Optional - a panel-scope contract omits it."
+    },
+    "VoltageLevel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique voltage-level id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Voltage level name (230kV, 34.5kV)."
+        },
+        "nominalKV": {
+          "type": "number",
+          "description": "Nominal voltage in kV."
+        },
+        "bays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Bay"
+          },
+          "default": [],
+          "description": "Bays at this voltage level."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "nominalKV"
+      ],
+      "additionalProperties": false,
+      "description": "IEC 61850 VoltageLevel: groups bays operating at one nominal voltage."
+    },
+    "Bay": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique bay id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Bay name (LINE 1, XFMR 1, FEEDER 11F11)."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "line",
+            "transformer",
+            "feeder",
+            "bus",
+            "capacitor",
+            "reactor"
+          ],
+          "description": "Functional bay classification, used to pick typical circuits."
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ConductingEquipment"
+          },
+          "default": [],
+          "description": "Primary plant in this bay."
+        },
+        "panelIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Panels that protect / control this bay - the bridge to the panel layer."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "IEC 61850 Bay: a functional group of primary plant (one line, one transformer). The unit a protection scheme is designed around."
+    },
+    "ConductingEquipment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique equipment id within the substation."
+        },
+        "name": {
+          "type": "string",
+          "description": "Equipment designation (52L1-H1, 89L1, CT1)."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CBR",
+            "DIS",
+            "CTR",
+            "VTR",
+            "PTR",
+            "SAR",
+            "LIN",
+            "CAP",
+            "REA",
+            "GEN"
+          ],
+          "description": "IEC 61850-6 equipment type code. CBR=circuit breaker, DIS=disconnector, CTR=current transformer, VTR=voltage transformer, PTR=power transformer, SAR=surge arrester, LIN=line, CAP=capacitor, REA=reactor, GEN=generator."
+        },
+        "terminals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Terminal"
+          },
+          "default": [],
+          "description": "Primary-side terminals, bonded to ConnectivityNodes."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Primary plant in a Bay - the symbols on the single-line diagram. Rendered on the SLD; not rack-mounted."
+    },
+    "ConnectivityNode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique node id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human label (e.g. BUS-A, CT1-CIRCUIT)."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "IEC 61850 ConnectivityNode: an equipotential point where terminals are electrically common. Derivable from conductors, but may be named explicitly."
+    },
+    "Panel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique panel id, referenced by Bay.panelIds."
+        },
+        "templateId": {
+          "type": "string",
+          "description": "Catalog template this panel was built from (FE-LINE.1MPT.CS)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Panel name as printed on the elevation."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Second title line (LINE (1 XFMR DESIGN))."
+        },
+        "widthIn": {
+          "type": "number",
+          "description": "Enclosure width in inches."
+        },
+        "heightIn": {
+          "type": "number",
+          "description": "Enclosure height in inches."
+        },
+        "marginTopIn": {
+          "type": "number",
+          "description": "Dead space above the rack area, in inches."
+        },
+        "marginBottomIn": {
+          "type": "number",
+          "description": "Dead space below the rack area, in inches."
+        },
+        "totalRU": {
+          "type": "integer",
+          "description": "Rack capacity in rack units (1RU = 1.75in)."
+        },
+        "bayId": {
+          "type": "string",
+          "description": "Bay this panel serves."
+        }
+      },
+      "required": [
+        "templateId",
+        "name",
+        "widthIn",
+        "heightIn",
+        "marginTopIn",
+        "marginBottomIn",
+        "totalRU"
+      ],
+      "additionalProperties": false,
+      "description": "A 19-inch rack enclosure. Geometry here drives the front/rear/inside elevations."
+    },
+    "Device": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Stable unique id. Written to CAD entities as Xdata for regeneration."
+        },
+        "type": {
+          "type": "string",
+          "description": "Catalog type / model number (SEL-411L, FT-19R)."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Relay",
+            "Meter",
+            "Test Switch",
+            "Lockout",
+            "Control Switch",
+            "DFR",
+            "Filler",
+            "Power",
+            "Terminal Block",
+            "Fuse",
+            "CT Block"
+          ],
+          "description": "Device classification. Drives symbol choice and which typical circuits can bind to it."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Functional tag (87L1P, 11H1, 86BF1)."
+        },
+        "desig": {
+          "type": "string",
+          "description": "Rear designator used on wiring diagrams (AA, DA, GA)."
+        },
+        "nameplate": {
+          "type": "string",
+          "description": "Nameplate id (NP2), feeds the engraving schedule."
+        },
+        "panelId": {
+          "type": "string",
+          "description": "Panel this device belongs to."
+        },
+        "topRU": {
+          "type": "integer",
+          "description": "Rack placement: RU band from the top (0-indexed)."
+        },
+        "ru": {
+          "type": "integer",
+          "description": "Rack placement: height in rack units."
+        },
+        "heightIn": {
+          "type": "number",
+          "description": "Rack placement: height in inches (ru x 1.75)."
+        },
+        "xFrac": {
+          "type": "number",
+          "description": "Rack placement: horizontal start as a fraction of rack width."
+        },
+        "wFrac": {
+          "type": "number",
+          "description": "Rack placement: width as a fraction of rack width."
+        },
+        "terminals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Terminal"
+          },
+          "default": [],
+          "description": "Terminals exposed by this device."
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "default": [],
+          "description": "Free-form per-instance data fields."
+        }
+      },
+      "required": [
+        "instanceId",
+        "type",
+        "category",
+        "tag"
+      ],
+      "additionalProperties": false,
+      "description": "A device instance. Rack-mounted devices carry placement; INLINE devices (fuses, terminal blocks, CT blocks) omit it and exist only in the connectivity graph."
+    },
+    "Terminal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Terminal id as printed on the device (Z07, B01, A1, 11)."
+        },
+        "fn": {
+          "type": "string",
+          "description": "Signal function carried by this terminal (IAW, VA, TRIP, PWR+)."
+        },
+        "connectivityNodeId": {
+          "type": "string",
+          "description": "IEC 61850 ConnectivityNode this terminal bonds to, if any."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "A physical landing point on a device. The atom of the connectivity graph - every conductor ends on a Terminal."
+    },
+    "Conductor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Wire number (W001)."
+        },
+        "from": {
+          "$ref": "#/definitions/Endpoint"
+        },
+        "to": {
+          "$ref": "#/definitions/Endpoint"
+        },
+        "gauge": {
+          "type": "string",
+          "description": "Conductor size (#12, #10)."
+        },
+        "color": {
+          "type": "string",
+          "description": "Insulation colour / spec (GRAY SIS)."
+        },
+        "circuit": {
+          "type": "string",
+          "description": "Circuit class (CT, PT, DC, AC, ALARM, COMM) - drives wire spec defaults."
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "description": "A physical wire joining two terminals. The edge of the connectivity graph. Every from-to row, rear-view label, and schematic line derives from these."
+    },
+    "Endpoint": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Device this end lands on."
+        },
+        "terminalId": {
+          "type": "string",
+          "description": "Terminal on that device."
+        }
+      },
+      "required": [
+        "instanceId",
+        "terminalId"
+      ],
+      "additionalProperties": false,
+      "description": "One end of a conductor: a (device, terminal) pair."
+    },
+    "Cable": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Cable tag (PNL1-2A)."
+        },
+        "from": {
+          "type": "string",
+          "description": "Origin (PANEL 2)."
+        },
+        "to": {
+          "type": "string",
+          "description": "Destination (PANEL 1, MC1, DC PANEL #1)."
+        },
+        "cores": {
+          "type": "integer",
+          "description": "Conductor count."
+        },
+        "gauge": {
+          "type": "string",
+          "description": "Conductor size (#12)."
+        },
+        "destDrawing": {
+          "type": "string",
+          "description": "Destination drawing reference (WD-C14)."
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "cores",
+        "gauge"
+      ],
+      "additionalProperties": false,
+      "description": "A multi-core inter-panel cable. Feeds the cable schedule."
+    },
+    "CatalogItem": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Catalog type / model number - the key devices reference."
+        },
+        "category": {
+          "$ref": "#/definitions/Device/properties/category"
+        },
+        "defaultRu": {
+          "type": "integer",
+          "description": "Default rack height when placed."
+        },
+        "defaultTag": {
+          "type": "string",
+          "description": "Suggested functional tag."
+        },
+        "rackMounted": {
+          "type": "boolean",
+          "description": "True = occupies a rack slot; false = inline/internal device."
+        },
+        "terminals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Terminal"
+          },
+          "default": [],
+          "description": "The device type's terminal set - the electrical truth."
+        }
+      },
+      "required": [
+        "type",
+        "category",
+        "defaultRu",
+        "defaultTag",
+        "rackMounted"
+      ],
+      "additionalProperties": false,
+      "description": "TYPE-level definition. Every SEL-411L shares one CatalogItem; instances differ only by tag, wiring and placement. Symbols attach here, never to an instance."
+    },
+    "UPanelContract": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "description": "Semantic version of this contract document."
+        },
+        "substation": {
+          "$ref": "#/definitions/Substation",
+          "description": "IEC 61850 substation hierarchy. Optional - omitted by panel-scope contracts."
+        },
+        "panel": {
+          "$ref": "#/definitions/Panel",
+          "description": "The panel this document describes (panel-scope contracts)."
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Device"
+          },
+          "default": [],
+          "description": "All device instances, rack-mounted and inline."
+        },
+        "conductors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Conductor"
+          },
+          "default": [],
+          "description": "All wires. The edges of the graph."
+        },
+        "cables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Cable"
+          },
+          "default": [],
+          "description": "Inter-panel cables."
+        }
+      },
+      "required": [
+        "schemaVersion"
+      ],
+      "additionalProperties": false,
+      "description": "Root of the neutral, CAD-agnostic contract exchanged between the designer and any renderer (AutoCAD today, Revit later). Declarative design intent - never drawing instructions."
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

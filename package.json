@@ -2,15 +2,19 @@
   "name": "upanel-monorepo",
   "private": true,
   "version": "0.0.0",
-  "description": "uPanel monorepo: designer/ (React) + plugin/ (.NET AutoCAD) + contract/ (shared) + cad-viewer-spike/.",
+  "description": "uPanel monorepo: designer/ (React) + model-explorer/ (schema docs) + plugin/ (.NET AutoCAD) + contract/ (shared) + cad-viewer-spike/.",
   "scripts": {
     "start": "npm --prefix designer run dev",
     "dev": "npm --prefix designer run dev",
     "build": "npm --prefix designer run build",
     "preview": "npm --prefix designer run preview",
+    "docs": "npm --prefix model-explorer run dev",
+    "build:docs": "npm --prefix model-explorer run build",
+    "schema": "npm --prefix model-explorer run gen",
     "spike": "npm --prefix cad-viewer-spike run dev",
     "build:spike": "npm --prefix cad-viewer-spike run build",
     "install:designer": "npm --prefix designer install",
+    "install:docs": "npm --prefix model-explorer install",
     "install:spike": "npm --prefix cad-viewer-spike install"
   }
 }

@@ -1,0 +1,178 @@
+# uPanel Data Model
+
+> Neutral, CAD-agnostic contract for substation Protection & Control panel design. The model is a connectivity graph of devices-with-terminals joined by conductors; every drawing (elevations, schematics, from-to list, schedules) is a projection of it. Substation-layer vocabulary follows IEC 61850-6 (SCL).
+
+Schema version: 0.5.0
+
+## Machine-readable artifacts
+
+- [JSON Schema](/schema.json): authoritative structure and constraints.
+- [Example: panel.contract.json](/examples/panel.contract.json): a valid contract document.
+- [Example: substation.example.json](/examples/substation.example.json): a valid contract document.
+
+## Core principles
+
+- The connectivity graph is the single source of truth; drawings are generated projections.
+- Symbols and terminal sets belong to the TYPE (CatalogItem), never to an instance.
+- Inline devices (fuses, test switches, terminal blocks, CT blocks) are first-class devices with terminals; wires pass THROUGH them.
+- The contract is declarative design intent. It never contains CAD geometry or drawing instructions.
+- Every object carries a stable id so generated CAD entities can be traced back and regenerated.
+
+## Types
+
+### Root
+
+The exchanged document.
+
+#### UPanelContract
+
+Root of the neutral, CAD-agnostic contract exchanged between the designer and any renderer (AutoCAD today, Revit later). Declarative design intent - never drawing instructions.
+
+- `schemaVersion` (string, required) - Semantic version of this contract document.
+- `substation` (Substation, optional) - IEC 61850 substation hierarchy. Optional - omitted by panel-scope contracts.
+- `panel` (Panel, optional) - The panel this document describes (panel-scope contracts).
+- `devices` (Device[], optional) - All device instances, rack-mounted and inline.
+- `conductors` (Conductor[], optional) - All wires. The edges of the graph.
+- `cables` (Cable[], optional) - Inter-panel cables.
+
+### Substation (IEC 61850)
+
+Physical hierarchy, SCL vocabulary. Drives the single-line diagram.
+
+#### Substation
+
+IEC 61850 Substation: the root of the physical hierarchy. Optional - a panel-scope contract omits it.
+
+- `id` (string, required) - Unique substation id.
+- `name` (string, required) - Substation name (KUHL RIDGE).
+- `voltageLevels` (VoltageLevel[], optional) - Voltage levels in this substation.
+- `connectivityNodes` (ConnectivityNode[], optional) - Named equipotential nodes referenced by terminals.
+
+#### VoltageLevel
+
+IEC 61850 VoltageLevel: groups bays operating at one nominal voltage.
+
+- `id` (string, required) - Unique voltage-level id.
+- `name` (string, required) - Voltage level name (230kV, 34.5kV).
+- `nominalKV` (number, required) - Nominal voltage in kV.
+- `bays` (Bay[], optional) - Bays at this voltage level.
+
+#### Bay
+
+IEC 61850 Bay: a functional group of primary plant (one line, one transformer). The unit a protection scheme is designed around.
+
+- `id` (string, required) - Unique bay id.
+- `name` (string, required) - Bay name (LINE 1, XFMR 1, FEEDER 11F11).
+- `kind` (line | transformer | feeder | bus | capacitor | reactor, optional) - Functional bay classification, used to pick typical circuits.
+- `equipment` (ConductingEquipment[], optional) - Primary plant in this bay.
+- `panelIds` (string[], optional) - Panels that protect / control this bay - the bridge to the panel layer.
+
+#### ConductingEquipment
+
+Primary plant in a Bay - the symbols on the single-line diagram. Rendered on the SLD; not rack-mounted.
+
+- `id` (string, required) - Unique equipment id within the substation.
+- `name` (string, required) - Equipment designation (52L1-H1, 89L1, CT1).
+- `type` (CBR | DIS | CTR | VTR | PTR | SAR | LIN | CAP | REA | GEN, required) - IEC 61850-6 equipment type code. CBR=circuit breaker, DIS=disconnector, CTR=current transformer, VTR=voltage transformer, PTR=power transformer, SAR=surge arrester, LIN=line, CAP=capacitor, REA=reactor, GEN=generator.
+- `terminals` (Terminal[], optional) - Primary-side terminals, bonded to ConnectivityNodes.
+
+#### ConnectivityNode
+
+IEC 61850 ConnectivityNode: an equipotential point where terminals are electrically common. Derivable from conductors, but may be named explicitly.
+
+- `id` (string, required) - Unique node id.
+- `name` (string, optional) - Human label (e.g. BUS-A, CT1-CIRCUIT).
+
+### Panel
+
+The rack and what is mounted in it. Drives the elevations.
+
+#### Panel
+
+A 19-inch rack enclosure. Geometry here drives the front/rear/inside elevations.
+
+- `id` (string, optional) - Unique panel id, referenced by Bay.panelIds.
+- `templateId` (string, required) - Catalog template this panel was built from (FE-LINE.1MPT.CS).
+- `name` (string, required) - Panel name as printed on the elevation.
+- `subtitle` (string, optional) - Second title line (LINE (1 XFMR DESIGN)).
+- `widthIn` (number, required) - Enclosure width in inches.
+- `heightIn` (number, required) - Enclosure height in inches.
+- `marginTopIn` (number, required) - Dead space above the rack area, in inches.
+- `marginBottomIn` (number, required) - Dead space below the rack area, in inches.
+- `totalRU` (integer, required) - Rack capacity in rack units (1RU = 1.75in).
+- `bayId` (string, optional) - Bay this panel serves.
+
+#### Device
+
+A device instance. Rack-mounted devices carry placement; INLINE devices (fuses, terminal blocks, CT blocks) omit it and exist only in the connectivity graph.
+
+- `instanceId` (string, required) - Stable unique id. Written to CAD entities as Xdata for regeneration.
+- `type` (string, required) - Catalog type / model number (SEL-411L, FT-19R).
+- `category` (Relay | Meter | Test Switch | Lockout | Control Switch | DFR | Filler | Power | Terminal Block | Fuse | CT Block, required) - Device classification. Drives symbol choice and which typical circuits can bind to it.
+- `tag` (string, required) - Functional tag (87L1P, 11H1, 86BF1).
+- `desig` (string, optional) - Rear designator used on wiring diagrams (AA, DA, GA).
+- `nameplate` (string, optional) - Nameplate id (NP2), feeds the engraving schedule.
+- `panelId` (string, optional) - Panel this device belongs to.
+- `topRU` (integer, optional) - Rack placement: RU band from the top (0-indexed).
+- `ru` (integer, optional) - Rack placement: height in rack units.
+- `heightIn` (number, optional) - Rack placement: height in inches (ru x 1.75).
+- `xFrac` (number, optional) - Rack placement: horizontal start as a fraction of rack width.
+- `wFrac` (number, optional) - Rack placement: width as a fraction of rack width.
+- `terminals` (Terminal[], optional) - Terminals exposed by this device.
+- `data` (object[], optional) - Free-form per-instance data fields.
+
+#### Terminal
+
+A physical landing point on a device. The atom of the connectivity graph - every conductor ends on a Terminal.
+
+- `id` (string, required) - Terminal id as printed on the device (Z07, B01, A1, 11).
+- `fn` (string, optional) - Signal function carried by this terminal (IAW, VA, TRIP, PWR+).
+- `connectivityNodeId` (string, optional) - IEC 61850 ConnectivityNode this terminal bonds to, if any.
+
+### Connectivity
+
+The graph. Drives schematics, rear labels, from-to and cable schedules.
+
+#### Conductor
+
+A physical wire joining two terminals. The edge of the connectivity graph. Every from-to row, rear-view label, and schematic line derives from these.
+
+- `id` (string, required) - Wire number (W001).
+- `from` (Endpoint, required) - One end of a conductor: a (device, terminal) pair.
+- `to` (Endpoint, required) - One end of a conductor: a (device, terminal) pair.
+- `gauge` (string, optional) - Conductor size (#12, #10).
+- `color` (string, optional) - Insulation colour / spec (GRAY SIS).
+- `circuit` (string, optional) - Circuit class (CT, PT, DC, AC, ALARM, COMM) - drives wire spec defaults.
+
+#### Endpoint
+
+One end of a conductor: a (device, terminal) pair.
+
+- `instanceId` (string, required) - Device this end lands on.
+- `terminalId` (string, required) - Terminal on that device.
+
+#### Cable
+
+A multi-core inter-panel cable. Feeds the cable schedule.
+
+- `id` (string, required) - Cable tag (PNL1-2A).
+- `from` (string, required) - Origin (PANEL 2).
+- `to` (string, required) - Destination (PANEL 1, MC1, DC PANEL #1).
+- `cores` (integer, required) - Conductor count.
+- `gauge` (string, required) - Conductor size (#12).
+- `destDrawing` (string, optional) - Destination drawing reference (WD-C14).
+
+### Catalog
+
+Type-level definitions, reused across every project.
+
+#### CatalogItem
+
+TYPE-level definition. Every SEL-411L shares one CatalogItem; instances differ only by tag, wiring and placement. Symbols attach here, never to an instance.
+
+- `type` (string, required) - Catalog type / model number - the key devices reference.
+- `category` (category, required)
+- `defaultRu` (integer, required) - Default rack height when placed.
+- `defaultTag` (string, required) - Suggested functional tag.
+- `rackMounted` (boolean, required) - True = occupies a rack slot; false = inline/internal device.
+- `terminals` (Terminal[], optional) - The device type's terminal set - the electrical truth.

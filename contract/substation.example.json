@@ -1,0 +1,236 @@
+{
+  "schemaVersion": "0.5.0",
+  "substation": {
+    "id": "SUB-KUHL",
+    "name": "KUHL RIDGE",
+    "voltageLevels": [
+      {
+        "id": "VL-230",
+        "name": "230kV",
+        "nominalKV": 230,
+        "bays": [
+          {
+            "id": "BAY-LINE1",
+            "name": "LINE 1",
+            "kind": "line",
+            "panelIds": ["PNL-2"],
+            "equipment": [
+              {
+                "id": "52L1-H1",
+                "name": "52L1-H1",
+                "type": "CBR",
+                "terminals": [
+                  { "id": "T1", "connectivityNodeId": "CN-BUS-A" },
+                  { "id": "T2", "connectivityNodeId": "CN-LINE1" }
+                ]
+              },
+              {
+                "id": "89L1",
+                "name": "89L1",
+                "type": "DIS",
+                "terminals": [
+                  { "id": "T1", "connectivityNodeId": "CN-LINE1" },
+                  { "id": "T2", "connectivityNodeId": "CN-LINE1-OUT" }
+                ]
+              },
+              {
+                "id": "CT1",
+                "name": "CT1",
+                "type": "CTR",
+                "terminals": [{ "id": "T1", "connectivityNodeId": "CN-LINE1" }]
+              },
+              {
+                "id": "CCVTL1",
+                "name": "CCVTL1",
+                "type": "VTR",
+                "terminals": [{ "id": "T1", "connectivityNodeId": "CN-LINE1-OUT" }]
+              }
+            ]
+          },
+          {
+            "id": "BAY-XFMR1",
+            "name": "XFMR 1",
+            "kind": "transformer",
+            "panelIds": [],
+            "equipment": [
+              {
+                "id": "T1",
+                "name": "T1",
+                "type": "PTR",
+                "terminals": [{ "id": "H1", "connectivityNodeId": "CN-BUS-A" }]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "connectivityNodes": [
+      { "id": "CN-BUS-A", "name": "230kV BUS A" },
+      { "id": "CN-LINE1", "name": "LINE 1 CIRCUIT" },
+      { "id": "CN-LINE1-OUT", "name": "LINE 1 TAKEOFF" }
+    ]
+  },
+  "panel": {
+    "id": "PNL-2",
+    "templateId": "FE-LINE.1MPT.CS",
+    "name": "FE-LINE.1MPT.CS",
+    "subtitle": "LINE (1 XFMR DESIGN)",
+    "widthIn": 28,
+    "heightIn": 90,
+    "marginTopIn": 3,
+    "marginBottomIn": 3,
+    "totalRU": 48,
+    "bayId": "BAY-LINE1"
+  },
+  "devices": [
+    {
+      "instanceId": "AA",
+      "type": "SEL-311L",
+      "category": "Relay",
+      "tag": "87L1P",
+      "desig": "AA",
+      "nameplate": "NP2",
+      "panelId": "PNL-2",
+      "topRU": 2,
+      "ru": 4,
+      "heightIn": 7,
+      "xFrac": 0,
+      "wFrac": 1,
+      "terminals": [
+        { "id": "Z07", "fn": "IAW" },
+        { "id": "Z08", "fn": "IBW" },
+        { "id": "Z09", "fn": "ICW" },
+        { "id": "Z13", "fn": "VA" },
+        { "id": "Z14", "fn": "VB" },
+        { "id": "Z15", "fn": "VC" },
+        { "id": "B01", "fn": "TRIP" }
+      ],
+      "data": []
+    },
+    {
+      "instanceId": "BC",
+      "type": "FT-19R",
+      "category": "Test Switch",
+      "tag": "87L1P TS",
+      "desig": "BC",
+      "nameplate": "NP3",
+      "panelId": "PNL-2",
+      "topRU": 6,
+      "ru": 3,
+      "heightIn": 5.25,
+      "xFrac": 0.03,
+      "wFrac": 0.3,
+      "terminals": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }],
+      "data": []
+    },
+    {
+      "instanceId": "GA",
+      "type": "SEL-351S",
+      "category": "Relay",
+      "tag": "11H1",
+      "desig": "GA",
+      "nameplate": "NP22",
+      "panelId": "PNL-2",
+      "topRU": 29,
+      "ru": 3,
+      "heightIn": 5.25,
+      "xFrac": 0,
+      "wFrac": 1,
+      "terminals": [
+        { "id": "Z01", "fn": "IA" },
+        { "id": "OUT101", "fn": "TRIP" }
+      ],
+      "data": []
+    },
+    {
+      "instanceId": "MC1D8",
+      "type": "CT Shorting Block",
+      "category": "CT Block",
+      "tag": "MC1D8",
+      "panelId": "PNL-2",
+      "terminals": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }],
+      "data": []
+    },
+    {
+      "instanceId": "TS201",
+      "type": "Terminal Block",
+      "category": "Terminal Block",
+      "tag": "TS201",
+      "panelId": "PNL-2",
+      "terminals": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }],
+      "data": []
+    },
+    {
+      "instanceId": "XFU1",
+      "type": "Fuse",
+      "category": "Fuse",
+      "tag": "XFU1",
+      "panelId": "PNL-2",
+      "terminals": [
+        { "id": "1", "fn": "LINE" },
+        { "id": "2", "fn": "LOAD" }
+      ],
+      "data": []
+    }
+  ],
+  "conductors": [
+    {
+      "id": "W001",
+      "from": { "instanceId": "MC1D8", "terminalId": "1" },
+      "to": { "instanceId": "TS201", "terminalId": "1" },
+      "gauge": "#10",
+      "color": "GRAY SIS",
+      "circuit": "CT"
+    },
+    {
+      "id": "W002",
+      "from": { "instanceId": "TS201", "terminalId": "2" },
+      "to": { "instanceId": "AA", "terminalId": "Z07" },
+      "gauge": "#10",
+      "color": "GRAY SIS",
+      "circuit": "CT"
+    },
+    {
+      "id": "W003",
+      "from": { "instanceId": "XFU1", "terminalId": "1" },
+      "to": { "instanceId": "TS201", "terminalId": "3" },
+      "gauge": "#12",
+      "color": "GRAY SIS",
+      "circuit": "PT"
+    },
+    {
+      "id": "W004",
+      "from": { "instanceId": "XFU1", "terminalId": "2" },
+      "to": { "instanceId": "AA", "terminalId": "Z13" },
+      "gauge": "#12",
+      "color": "GRAY SIS",
+      "circuit": "PT"
+    },
+    {
+      "id": "W005",
+      "from": { "instanceId": "AA", "terminalId": "B01" },
+      "to": { "instanceId": "BC", "terminalId": "1" },
+      "gauge": "#12",
+      "color": "GRAY SIS",
+      "circuit": "DC"
+    }
+  ],
+  "cables": [
+    {
+      "id": "PNL1-2A",
+      "from": "PANEL 2",
+      "to": "PANEL 1",
+      "cores": 12,
+      "gauge": "#12",
+      "destDrawing": "WD-C14"
+    },
+    {
+      "id": "52H1CON1A",
+      "from": "PANEL 2",
+      "to": "MC1",
+      "cores": 12,
+      "gauge": "#10",
+      "destDrawing": "WD-C01"
+    }
+  ]
+}
