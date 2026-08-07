@@ -1,0 +1,22 @@
+[
+  {
+    "name": "87L1P",
+    "file": "87L1P.dxf"
+  },
+  {
+    "name": "RTU1",
+    "file": "RTU1.dxf"
+  },
+  {
+    "name": "sel-2488-sample",
+    "file": "sel-2488-sample.dxf",
+    "annotation": {
+      "A1": "GND-2",
+      "A2": "XFU1-4",
+      "A3": "XFU1-2",
+      "C4": "NA-10^",
+      "C5": "NC-1^",
+      "C8": "GND-1"
+    }
+  }
+]

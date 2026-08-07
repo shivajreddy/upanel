@@ -1,0 +1,27 @@
+{
+  "name": "cad-viewer-spike",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Spike: render a real CAD detail (DXF) in the browser instead of a dummy rectangle.",
+  "scripts": {
+    "details": "node scripts/scan-details.mjs",
+    "predev": "npm run details",
+    "dev": "vite",
+    "prebuild": "npm run details",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "dxf-parser": "^1.1.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
