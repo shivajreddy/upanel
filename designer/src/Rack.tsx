@@ -44,8 +44,16 @@ export function Rack({
   const ticks = [...Array.from({ length: 10 }, (_, i) => i * 5), panel.totalRU];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <div style={{ position: "relative", width: GUTTER_L + boxW + GUTTER_R, height: boxH }}>
+    <div
+      style={{ display: "flex", flexDirection: "column", alignItems: "center" }}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: GUTTER_L + boxW + GUTTER_R,
+          height: boxH,
+        }}
+      >
         {/* panel box */}
         <div
           onClick={() => onSelect(null)}
@@ -55,7 +63,10 @@ export function Rack({
             const type = e.dataTransfer.getData(DND_TYPE);
             if (!type) return;
             const rect = e.currentTarget.getBoundingClientRect();
-            const topRU = Math.max(0, Math.floor((e.clientY - rect.top - rackTop) / ruPx));
+            const topRU = Math.max(
+              0,
+              Math.floor((e.clientY - rect.top - rackTop) / ruPx),
+            );
             onDropItem(type, topRU);
           }}
           style={{
@@ -98,7 +109,8 @@ export function Rack({
             const item = catalogByType(p.type);
             const r = placedRect(p, panel);
             const selected = p.instanceId === selectedId;
-            const filler = item.category === "Filler" || item.category === "Power";
+            const filler =
+              item.category === "Filler" || item.category === "Power";
             return (
               <div
                 key={p.instanceId}
@@ -129,27 +141,38 @@ export function Rack({
                   {filler ? p.tag : p.tag}
                 </div>
                 {!filler && (
-                  <div style={{ color: "#555", whiteSpace: "nowrap" }}>{p.type}</div>
-                )}
-                {view === "rear" && item.terminals.length > 0 && r.h > 3 * ruPx && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 1, marginTop: 1 }}>
-                    {item.terminals.map((t) => (
-                      <span
-                        key={t.id}
-                        title={t.fn ?? t.id}
-                        style={{
-                          border: "1px solid #999",
-                          borderRadius: 1,
-                          padding: "0 1px",
-                          fontSize: 7,
-                          background: "#fafafa",
-                        }}
-                      >
-                        {t.id}
-                      </span>
-                    ))}
+                  <div style={{ color: "#555", whiteSpace: "nowrap" }}>
+                    {p.type}
                   </div>
                 )}
+                {view === "rear" &&
+                  item.terminals.length > 0 &&
+                  r.h > 3 * ruPx && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 1,
+                        marginTop: 1,
+                      }}
+                    >
+                      {item.terminals.map((t) => (
+                        <span
+                          key={t.id}
+                          title={t.fn ?? t.id}
+                          style={{
+                            border: "1px solid #999",
+                            borderRadius: 1,
+                            padding: "0 1px",
+                            fontSize: 7,
+                            background: "#fafafa",
+                          }}
+                        >
+                          {t.id}
+                        </span>
+                      ))}
+                    </div>
+                  )}
               </div>
             );
           })}
@@ -182,8 +205,22 @@ export function Rack({
         {ticks.map((v) => {
           const y = rackBottom - v * ruPx;
           return (
-            <div key={`t-${v}`} style={{ position: "absolute", left: GUTTER_L + boxW, top: y - 5 }}>
-              <span style={{ position: "absolute", left: 2, fontSize: 8, color: "#444" }}>
+            <div
+              key={`t-${v}`}
+              style={{
+                position: "absolute",
+                left: GUTTER_L + boxW,
+                top: y - 5,
+              }}
+            >
+              <span
+                style={{
+                  position: "absolute",
+                  left: 2,
+                  fontSize: 8,
+                  color: "#444",
+                }}
+              >
                 {v}
               </span>
               <div
